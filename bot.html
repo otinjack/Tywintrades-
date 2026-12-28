@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#081426">
+<title>Tywintrades | Trading Terminal</title>
+
+<style>
+:root {
+  --bg:#07111f;
+  --panel:#101e32;
+  --panel2:#0b1729;
+  --line:#263850;
+  --green:#22c55e;
+  --red:#ef4444;
+  --blue:#3b82f6;
+  --gold:#fbbf24;
+  --text:#f1f5f9;
+  --muted:#94a3b8;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;background:var(--bg);color:var(--text);
+  font:14px/1.5 system-ui,-apple-system,sans-serif;
+  min-height:100vh;
+}
+button,input,select{font:inherit}
+button{cursor:pointer}
+.app{max-width:1250px;margin:auto;padding:18px}
+header{
+  display:flex;align-items:center;justify-content:space-between;
+  gap:12px;flex-wrap:wrap;margin-bottom:18px
+}
+.brand{font-size:25px;font-weight:850;letter-spacing:-1px}
+.brand span{color:var(--green)}
+.header-right{display:flex;align-items:center;gap:10px}
+.pill{
+  background:#172941;border:1px solid var(--line);
+  padding:7px 12px;border-radius:30px;font-size:12px;color:var(--muted)
+}
+.status-dot{color:var(--green)}
+nav{
+  display:flex;gap:7px;overflow-x:auto;padding:5px 0 14px;
+  scrollbar-width:thin
+}
+.nav{
+  flex-shrink:0;background:transparent;color:var(--muted);
+  border:1px solid transparent;padding:10px 15px;border-radius:14px
+}
+.nav.active{background:#17304a;color:white;border-color:#31516c}
+section.page{display:none;animation:fade .3s ease}
+section.page.active{display:block}
+@keyframes fade{
+  from{opacity:0;transform:translateY(7px)}
+  to{opacity:1;transform:translateY(0)}
+}
+.grid{display:grid;gap:13px}
+.stats{grid-template-columns:repeat(4,minmax(0,1fr))}
+.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.card{
+  background:linear-gradient(145deg,#13243a,#0d1a2d);
+  border:1px solid var(--line);border-radius:20px;padding:17px;
+  margin-bottom:13px;min-width:0;
+}
+.card h3{font-size:15px;margin:0 0 14px}
+.stat-label{font-size:11px;color:var(--muted);text-transform:uppercase}
+.stat-value{font-size:23px;font-weight:800;margin-top:6px}
+.green{color:var(--green)}
+.red{color:var(--red)}
+.gold{color:var(--gold)}
+.muted{color:var(--muted)}
+.small{font-size:12px;color:var(--muted)}
+.flex{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.field{margin:10px 0}
+label{display:block;font-size:12px;color:var(--muted);margin-bottom:6px}
+input,select{
+  width:100%;padding:12px;border-radius:14px;
+  background:#081426;color:white;border:1px solid var(--line);
+  outline:none
+}
+input:focus,select:focus{border-color:var(--green)}
+.btn{
+  border:0;border-radius:14px;padding:11px 15px;
+  font-weight:750;background:var(--green);color:#05210e;
+  transition:.2s;min-height:42px
+}
+.btn:hover{filter:brightness(1.12);transform:translateY(-1px)}
+.btn.blue{background:#2563eb;color:white}
+.btn.gray{background:#263850;color:white}
+.btn.redbtn{background:#b91c1c;color:white}
+.btn.full{width:100%}
+.actions{display:flex;gap:9px;flex-wrap:wrap}
+.badge{
+  border-radius:30px;padding:5px 10px;font-size:11px;
+  font-weight:800;background:#29364a;color:#cbd5e1
+}
+.badge.greenbg{background:#123e2b;color:#4ade80}
+.badge.redbg{background:#491d28;color:#fca5a5}
+.badge.goldbg{background:#453519;color:#fcd34d}
+.feed{
+  height:245px;overflow-y:auto;background:#081426;
+  padding:12px;border-radius:14px;font-size:12px
+}
+.log{
+  padding:9px;margin-bottom:7px;background:#13243a;
+  border-left:3px solid var(--blue);border-radius:8px
+}
+table{width:100%;border-collapse:collapse;min-width:540px}
+th,td{
+  text-align:left;padding:12px 9px;border-bottom:1px solid var(--line);
+  font-size:12px
+}
+th{color:var(--muted);font-weight:600}
+.table-wrap{overflow-x:auto}
+canvas{width:100%;height:220px;display:block}
+.chart-info{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.toast{
+  position:fixed;bottom:20px;left:50%;transform:translateX(-50%);
+  background:#1e344c;padding:12px 18px;border-radius:14px;
+  z-index:30;opacity:0;pointer-events:none;transition:.25s;
+  max-width:90%;text-align:center
+}
+.toast.show{opacity:1}
+footer{text-align:center;color:#64748b;font-size:11px;padding:22px}
+.hidden{display:none!important}
+@media(max-width:750px){
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .two,.three{grid-template-columns:1fr}
+  .app{padding:12px}
+  .stat-value{font-size:20px}
+}
+</style>
+</head>
+
+<body>
+
+<div class="app">
+
+<header>
+  <div>
+    <div class="brand">Tywin<span>trades</span></div>
+    <div class="small">ADVANCED TRADING CONTROL CENTRE</div>
+  </div>
+  <div class="header-right">
+    <span class="pill"><span class="status-dot">●</span> DEMO MODE</span>
+    <button class="btn gray" onclick="location.href='index.html'">Charts</button>
+  </div>
+</header>
+
+<nav>
+  <button class="nav active" data-page="dashboard">Dashboard</button>
+  <button class="nav" data-page="market">Market Brain</button>
+  <button class="nav" data-page="calculator">Risk Calculator</button>
+  <button class="nav" data-page="controls">Bot Controls</button>
+  <button class="nav" data-page="history">Trade Journal</button>
+  <button class="nav" data-page="settings">Settings</button>
+</nav>
+
+<!-- DASHBOARD -->
+<section class="page active" id="dashboard">
+
+  <div class="flex">
+    <div>
+      <h2>Trading Overview</h2>
+      <p class="small">Your account and system performance.</p>
+    </div>
+    <span class="badge goldbg">SIMULATED DATA</span>
+  </div>
+
+  <div class="grid stats">
+    <div class="card">
+      <div class="stat-label">Account Balance</div>
+      <div class="stat-value" id="dashBalance">$100.00</div>
+      <div class="small">Demo account</div>
+    </div>
+    <div class="card">
+      <div class="stat-label">Net P/L</div>
+      <div class="stat-value green" id="dashProfit">$0.00</div>
+      <div class="small">Journal performance</div>
+    </div>
+    <div class="card">
+      <div class="stat-label">Total Trades</div>
+      <div class="stat-value" id="dashTrades">0</div>
+      <div class="small">Recorded trades</div>
+    </div>
+    <div class="card">
+      <div class="stat-label">Win Rate</div>
+      <div class="stat-value" id="dashWin">0%</div>
+      <div class="small">Based on recorded trades</div>
+    </div>
+  </div>
+
+  <div class="grid two">
+    <div class="card">
+      <h3>Market Monitor</h3>
+      <div class="field">
+        <label>Select Instrument</label>
+        <select id="instrument">
+          <option>XAUUSD</option>
+          <option>EURUSD</option>
+          <option>GBPUSD</option>
+          <option>USDJPY</option>
+          <option>BTCUSD</option>
+          <option>US30</option>
+        </select>
+      </div>
+      <div class="chart-info">
+        <div>
+          <div class="stat-label">Demo Price</div>
+          <div class="stat-value" id="marketPrice">2,650.00</div>
+        </div>
+        <div>
+          <div class="stat-label">Trend</div>
+          <div class="stat-value green" id="marketTrend">WAIT</div>
+        </div>
+      </div>
+      <canvas id="chart" width="900" height="300"></canvas>
+      <div class="small">Illustrative demo price series, not live broker data.</div>
+    </div>
+
+    <div class="card">
+      <h3>Bot Status</h3>
+      <div class="flex">
+        <span class="muted">Engine</span>
+        <span class="badge" id="engineBadge">STANDBY</span>
+      </div>
+      <br>
+      <div class="flex">
+        <span class="muted">Monitoring</span>
+        <b id="monitorSymbol">XAUUSD</b>
+      </div>
+      <br>
+      <div class="flex">
+        <span class="muted">Maximum lot</span>
+        <b id="dashLot">0.01</b>
+      </div>
+      <br>
+      <div class="flex">
+        <span class="muted">Daily loss limit</span>
+        <b id="dashLoss">$20</b>
+      </div>
+      <br>
+      <div class="actions">
+        <button class="btn full" id="quickStart">Start Monitor</button>
+        <button class="btn gray full" id="quickScan">Scan Market</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Recent Activity</h3>
+    <div class="feed" id="activityFeed">
+      <div class="log">System initialized. Demo mode active.</div>
+    </div>
+  </div>
+</section>
+
+<!-- MARKET BRAIN -->
+<section class="page" id="market">
+  <div class="card">
+    <h2>Market Intelligence</h2>
+    <p class="small">Technical analysis using illustrative demo prices.</p>
+
+    <div class="grid two">
+      <div class="field">
+        <label>Trading Instrument</label>
+        <select id="brainSymbol">
+          <option>XAUUSD</option><option>EURUSD</option>
+          <option>GBPUSD</option><option>USDJPY</option>
+          <option>BTCUSD</option><option>US30</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Analysis Timeframe</label>
+        <select id="timeframe">
+          <option>M5</option><option>M15</option>
+          <option>M30</option><option>H1</option>
+          <option>H4</option><option>D1</option>
+        </select>
+      </div>
+    </div>
+
+    <button class="btn full" id="brainScan">Run Technical Analysis</button>
+  </div>
+
+  <div class="grid three">
+    <div class="card">
+      <div class="stat-label">EMA Trend</div>
+      <div class="stat-value" id="emaResult">WAIT</div>
+    </div>
+    <div class="card">
+      <div class="stat-label">RSI</div>
+      <div class="stat-value" id="rsiResult">--</div>
+    </div>
+    <div class="card">
+      <div class="stat-label">Signal</div>
+      <div class="stat-value gold" id="signalResult">WAIT</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Analysis Report</h3>
+    <div id="analysisReport" class="small">
+      Run an analysis to generate a report.
+    </div>
+    <br>
+    <div class="small">
+      Signals are educational demo calculations. They are not verified trading recommendations.
+    </div>
+  </div>
+</section>
+
+<!-- RISK CALCULATOR -->
+<section class="page" id="calculator">
+  <div class="card">
+    <h2>Advanced Risk Calculator</h2>
