@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tywintrades</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0 auto;max-width:460px;padding:16px;font:15px/1.5 system-ui,sans-serif;color:#f8fafc;background:linear-gradient(160deg,#0b132b,#12315a,#0b3b2e);background-size:300% 300%;animation:drift 14s ease infinite;min-height:100vh}
+@keyframes drift{50%{background-position:100% 100%}}
+@media (prefers-reduced-motion:reduce){body{animation:none}}
+h1{margin:8px 0;font-size:28px}h1 span{color:#4ade80}h2{font-size:17px;margin:0 0 10px}
+section{background:#101b33;border:1px solid #ffffff1a;border-radius:22px;padding:18px;margin:14px 0}
+input,select,button{width:100%;font:inherit;border-radius:14px;padding:12px;margin:6px 0}
+input,select{background:#091024;color:#fff;border:1px solid #ffffff26}
+button{border:0;font-weight:700;background:#22c55e;color:#06210f;cursor:pointer}
+button:active{transform:scale(.97)}
+.alt{background:#1e3a8a;color:#fff}
+.tag{display:inline-block;background:#f59e0b26;color:#fcd34d;border-radius:99px;padding:3px 12px;font-size:13px}
+.hide{display:none}
+iframe{width:100%;height:380px;border:0;border-radius:14px}
+small{color:#94a3b8}
+#msg{min-height:22px;color:#fcd34d}
+</style>
+</head>
+<body>
+<h1>Tywin<span>trades</span></h1>
+<div id="msg" role="status"></div>
+
+<section id="auth">
+<h2>Sign in or create an account</h2>
+<form id="form">
+<input id="email" type="email" placeholder="Email" autocomplete="email" required>
+<input id="pass" type="password" placeholder="Website password (not your MT5 one)" minlength="8" required>
+<button>Log in</button>
+<button type="button" id="signup" class="alt">Create account</button>
+</form>
+</section>
+
+<div id="dash" class="hide">
+<section>
+<h2>Market chart</h2>
+<select id="pair">
+<option value="OANDA:XAUUSD">Gold (XAUUSD)</option>
+<option value="OANDA:EURUSD">EURUSD</option>
+<option value="OANDA:GBPUSD">GBPUSD</option>
+</select>
+<iframe id="chart" title="TradingView chart"></iframe>
+<small>Chart from TradingView using OANDA prices. HFM prices may differ.</small>
+</section>
+
+<section>
+<h2>Your MT5 details</h2>
+<span class="tag">Not connected to HFM</span>
+<input id="account" inputmode="numeric" placeholder="MT5 account number">
+<input id="server" placeholder="Server name, exactly as HFM shows it">
+<button id="save">Save details</button>
+<small>This only saves your account number and server. It does not log in to MT5 or place trades. Never type your MT5 password here.</small>
+</section>
+<button id="out" class="alt">Log out</button>
+</div>
+
+<small>Trading can lose money. Not financial advice. Not run by or affiliated with HFM.</small>
+
+<script>
+// Paste your Supabase PUBLISHABLE key between the quotes. Never the secret key.
+const SUPABASE_URL = "https://wpdpcmxxvmeexlxwxwuv.supabase.co";
+const SUPABASE_KEY = "sb_publishable_ULUWjmVEPU4rADkYos1RAQ_2BTbAiPo";
+
+const $ = id => document.getElementById(id);
+const say = text => $("msg").textContent = text;
+const ready = window.supabase && !SUPABASE_KEY.startsWith("YOUR_");
+const db = ready ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
+
+function loadChart() {
+  $("chart").src = "https://s.tradingview.com/widgetembed/?interval=15&theme=dark&symbol=" + encodeURIComponent($("pair").value);
+}
+function show(user) {
+  $("auth").classList.toggle("hide", !!user);
+  $("dash").classList.toggle("hide", !user);
+  if (!user) return;
+  const m = user.user_metadata || {};
+  $("account").value = m.mt5_account || "";
+  $("server").value = m.mt5_server || "";
+  loadChart();
+}
+async function auth(signingUp) {
+  if (!db) return say("Login isn’t set up yet: add your Supabase key in the code.");
+  if (!$("form").reportValidity()) return;
+  say("Please wait…");
+  const details = { email: $("email").value.trim(), password: $("pass").value };
+  const { data, error } = signingUp ? await db.auth.signUp(details) : await db.auth.signInWithPassword(details);
+  if (error) return say(error.message);
+  if (!data.session) return say("Check your email to confirm your account, then log in.");
+  $("pass").value = "";
+  say("");
+  show(data.user);
+}
+$("form").onsubmit = e => { e.preventDefault(); auth(false); };
+$("signup").onclick = () => auth(true);
+$("pair").onchange = loadChart;
+$("save").onclick = async () => {
+  const mt5_account = $("account").value.trim(), mt5_server = $("server").value.trim();
+  if (!/^\d+$/.test(mt5_account) || !mt5_server) return say("Enter the account number (digits only) and server.");
+  const { error } = await db.auth.updateUser({ data: { mt5_account, mt5_server } });
+  say(error ? error.message : "Details saved. HFM is still not connected.");
+};
+$("out").onclick = async () => { await db.auth.signOut(); show(null); say("Logged out."); };
+
+if (db) db.auth.getSession().then(({ data }) => show(data.session && data.session.user));
+else say("Setup needed: add your Supabase key.");
+</script>
+</body>
+</html>
